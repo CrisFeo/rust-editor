@@ -25,12 +25,10 @@ mode!(Meta, "meta", HELP_TEXT, |key, ctx| {
 fn save(ctx: ModeContext) -> Vec<UpdateCommand> {
   if ctx.buffer.filename.is_none() {
     ctx.toast.status = Some("scratch buffers cannot be saved".into());
+  } else if ctx.buffer.save() {
+    ctx.toast.status = Some("file saved!".into());
   } else {
-    if ctx.buffer.save() {
-      ctx.toast.status = Some("file saved!".into());
-    } else {
-      ctx.toast.status = Some("error: could not save file".into());
-    }
+    ctx.toast.status = Some("error: could not save file".into());
   }
   vec![Normal::switch_to()]
 }
