@@ -83,7 +83,10 @@ impl Selection {
   }
 
   pub fn slice<'a>(&self, contents: &'a Rope) -> RopeSlice<'a> {
-    let end = self.end().min(contents.len_chars() - 1);
+    if contents.len_chars() == 0 {
+      return "".into();
+    }
+    let end = self.end().saturating_sub(1);
     let range = self.start()..=end;
     contents.slice(range)
   }

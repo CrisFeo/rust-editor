@@ -1,0 +1,5 @@
+#!/bin/sh
+set -euf
+
+result="$(ag -l < /dev/null | fzf)"
+echo "$result"
