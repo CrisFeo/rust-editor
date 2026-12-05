@@ -6,6 +6,7 @@ fn main() {
   let result = catch_unwind(|| {
     let filename = std::env::args().nth(1);
     let theme = load_theme();
+    let mut ipc = Ipc::new("./blah.fifo".into());
     let mut ui = Ui::create(theme);
     let mut views = Views::default();
     let mut registry = Registry::default();
@@ -13,7 +14,12 @@ fn main() {
     let mut toast = Toast::default();
     views.add(load_buffer(filename), Window::new(ui.buffer_size()));
     'main_loop: loop {
-      if let Some(keys) = recorder.take() {
+      let keys = if let Some(data) = ipc.poll() {
+        Some(Key::from_input(&data))
+      } else {
+        recorder.take().map(|k| k.collect())
+      };
+      if let Some(keys) = keys {
         for key in keys {
           let should_quit = update_application(
             &ui,
