@@ -4,7 +4,7 @@ use std::panic::{catch_unwind, resume_unwind};
 fn main() {
   let result = catch_unwind(|| {
     let mut t = Terminal::create();
-    let mut ui = column(vec![
+    let mut ui: Flex<Vec<Box<dyn Component>>> = column(vec![
       Box::new(
         style(
           Some(Some(Color::Red)),
