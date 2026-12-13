@@ -39,6 +39,7 @@ pub enum UpdateCommand {
 }
 
 pub struct ModeContext<'a> {
+  pub ipc: &'a Ipc,
   pub toast: &'a mut Toast,
   pub buffer: &'a mut Buffer,
   pub window: &'a mut Window,
@@ -83,11 +84,7 @@ macro_rules! mode {
 
 pub fn help(content: &str) -> Vec<UpdateCommand> {
   let content = escape_keys(content);
-  let input = format!("uda{content}<RET><ESC>n");
+  let input = format!("qo/tmp/help.txt<RET>uda{content}<RET><ESC>n");
   let keys = Key::from_input(&input);
-  vec![
-    UpdateCommand::Open("/tmp/help.txt".to_string()),
-    Normal::switch_to(),
-    UpdateCommand::SendKeys(keys),
-  ]
+  vec![UpdateCommand::SendKeys(keys)]
 }

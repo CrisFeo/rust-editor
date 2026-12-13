@@ -17,20 +17,20 @@ pub struct Ui {
 }
 
 impl Ui {
-  pub fn create(theme: Theme) -> Self {
+  pub fn create(tx: BusSender, theme: Theme) -> Self {
     Self {
-      terminal: Terminal::create(),
+      terminal: Terminal::create(tx),
       theme,
     }
+  }
+
+  pub fn suspend(&mut self) {
+    self.terminal.suspend();
   }
 
   pub fn buffer_size(&self) -> (usize, usize) {
     let (width, height) = self.terminal.size();
     (width, height.saturating_sub(1))
-  }
-
-  pub fn poll(&mut self) -> Event {
-    self.terminal.poll()
   }
 
   pub fn render(&mut self, toast: &Toast, view: &View) {

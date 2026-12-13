@@ -8,6 +8,7 @@ use crossterm::terminal::ClearType;
 use crossterm::{cursor, execute, queue, terminal};
 use gag::Hold;
 use std::io::{self, BufWriter, Stdout, Write};
+use std::thread;
 
 impl From<Color> for crossterm::style::Color {
   fn from(c: Color) -> Self {
@@ -57,7 +58,7 @@ pub struct Terminal {
 }
 
 impl Terminal {
-  pub fn create() -> Self {
+  pub fn create(tx: BusSender) -> Self {
     let held_stderr = gag::Hold::stderr().expect("should gag stderr");
     let mut output = BufWriter::with_capacity(1 << 14, io::stdout());
     enter_controlled_terminal(&mut output);
@@ -76,6 +77,7 @@ impl Terminal {
     for _ in 0..(width * height) {
       buffer.push(Cell::Unknown);
     }
+    start_processor_thread(tx);
     Self {
       _held_stderr: held_stderr,
       output,
@@ -90,46 +92,6 @@ impl Terminal {
 
   pub fn size(&self) -> (usize, usize) {
     (self.width, self.height)
-  }
-
-  pub fn poll(&mut self) -> Event {
-    loop {
-      let event = read().expect("should read input");
-      match event {
-        CrosstermEvent::Mouse(event) => match event.kind {
-          MouseEventKind::ScrollUp => return Event::Key(Key::Up),
-          MouseEventKind::ScrollDown => return Event::Key(Key::Down),
-          MouseEventKind::ScrollLeft => return Event::Key(Key::Left),
-          MouseEventKind::ScrollRight => return Event::Key(Key::Right),
-          _ => {}
-        },
-        CrosstermEvent::Key(event) => match event.code {
-          KeyCode::Backspace => return Event::Key(Key::Backspace),
-          KeyCode::Enter => return Event::Key(Key::Enter),
-          KeyCode::Left => return Event::Key(Key::Left),
-          KeyCode::Right => return Event::Key(Key::Right),
-          KeyCode::Up => return Event::Key(Key::Up),
-          KeyCode::Down => return Event::Key(Key::Down),
-          KeyCode::Tab => return Event::Key(Key::Tab),
-          KeyCode::Esc => return Event::Key(Key::Esc),
-          KeyCode::Char('z')
-            if event.modifiers & KeyModifiers::CONTROL == KeyModifiers::CONTROL =>
-          {
-            self.suspend();
-            return Event::Redraw;
-          }
-          KeyCode::Char(c) => return Event::Key(Key::Char(c)),
-          _ => {}
-        },
-        CrosstermEvent::Resize(width, height) => {
-          self.width = width as usize;
-          self.height = height as usize;
-          self.buffer.resize(self.width * self.height, Cell::Unknown);
-          return Event::Redraw;
-        }
-        _ => {}
-      }
-    }
   }
 
   pub fn suspend(&mut self) {
@@ -251,4 +213,40 @@ pub fn leave_controlled_terminal(output: &mut impl std::io::Write, stay_on_alt_s
     execute!(output, terminal::LeaveAlternateScreen).expect("should leave alternate screen");
   }
   terminal::disable_raw_mode().expect("should disable raw mode");
+}
+
+fn start_processor_thread(tx: BusSender) {
+  thread::spawn(move || {
+    loop {
+      let event = read().expect("should read input");
+      let event = match event {
+        CrosstermEvent::Mouse(event) => match event.kind {
+          MouseEventKind::ScrollUp => Some(BusEvent::Keys(vec![Key::Up])),
+          MouseEventKind::ScrollDown => Some(BusEvent::Keys(vec![Key::Down])),
+          MouseEventKind::ScrollLeft => Some(BusEvent::Keys(vec![Key::Left])),
+          MouseEventKind::ScrollRight => Some(BusEvent::Keys(vec![Key::Right])),
+          _ => None,
+        },
+        CrosstermEvent::Key(event) => match event.code {
+          KeyCode::Backspace => Some(BusEvent::Keys(vec![Key::Backspace])),
+          KeyCode::Enter => Some(BusEvent::Keys(vec![Key::Enter])),
+          KeyCode::Left => Some(BusEvent::Keys(vec![Key::Left])),
+          KeyCode::Right => Some(BusEvent::Keys(vec![Key::Right])),
+          KeyCode::Up => Some(BusEvent::Keys(vec![Key::Up])),
+          KeyCode::Down => Some(BusEvent::Keys(vec![Key::Down])),
+          KeyCode::Tab => Some(BusEvent::Keys(vec![Key::Tab])),
+          KeyCode::Esc => Some(BusEvent::Keys(vec![Key::Esc])),
+          KeyCode::Char('z') if event.modifiers & KeyModifiers::CONTROL == KeyModifiers::CONTROL => Some(BusEvent::Suspend),
+          KeyCode::Char(c) => Some(BusEvent::Keys(vec![Key::Char(c)])),
+          _ => None,
+        },
+        CrosstermEvent::Resize(_, _) => Some(BusEvent::Redraw),
+        _ => None,
+      };
+      if  let Some(event) = event {
+        tx.send(event)
+          .expect("failed to send terminal input event");
+      }
+    }
+  });
 }

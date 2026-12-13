@@ -6,72 +6,48 @@ fn main() {
   let result = catch_unwind(|| {
     let filename = std::env::args().nth(1);
     let theme = load_theme();
-    let mut ipc = Ipc::new("./blah.fifo".into());
-    let mut ui = Ui::create(theme);
+    let mut bus = Bus::default();
+    let ipc = Ipc::new(bus.split());
+    let mut ui = Ui::create(bus.split(), theme);
     let mut views = Views::default();
     let mut registry = Registry::default();
-    let mut recorder = Recorder::default();
     let mut toast = Toast::default();
     views.add(load_buffer(filename), Window::new(ui.buffer_size()));
     'main_loop: loop {
-      let keys = if let Some(data) = ipc.poll() {
-        Some(Key::from_input(&data))
-      } else {
-        recorder.take().map(|k| k.collect())
+      let view = views.current();
+      ui.render(&toast, view);
+      let event = bus.poll();
+      let Some(event) = event else {
+        break 'main_loop;
       };
-      if let Some(keys) = keys {
-        for key in keys {
-          let should_quit = update_application(
-            &ui,
-            &mut toast,
-            &mut views,
-            &mut registry,
-            &mut recorder,
-            key,
-          );
-          if should_quit {
-            break 'main_loop;
-          }
-        }
-      } else {
-        let view = views.current();
-        ui.render(&toast, view);
-        let event = ui.poll();
-        match event {
-          Event::Key(key) => {
+      match event {
+        BusEvent::Keys(keys) => {
+          for key in keys {
             let should_quit = update_application(
+              bus.split(),
+              &ipc,
               &ui,
               &mut toast,
               &mut views,
               &mut registry,
-              &mut recorder,
               key,
             );
             if should_quit {
               break 'main_loop;
             }
           }
-          Event::Redraw => {
-            let view = views.current();
-            view.window.set_size(ui.buffer_size());
-          }
+        },
+        BusEvent::Redraw => {
+          let view = views.current();
+          view.window.set_size(ui.buffer_size());
+        }
+        BusEvent::Suspend => {
+          ui.suspend();
+          let view = views.current();
+          view.window.set_size(ui.buffer_size());
         }
       }
-      {
-        let view = views.current();
-        if view.window.keep_cursor_visible {
-          let target_cursor = view
-            .mode
-            .preview_selections()
-            .and_then(|ps| ps.first())
-            .unwrap_or(view.buffer.primary_selection())
-            .cursor();
-          view
-            .window
-            .scroll_into_view(&view.buffer.contents, target_cursor);
-        }
-        view.window.keep_cursor_visible = true;
-      }
+      enforce_cursor_visibility(views.current());
     }
   });
   if let Err(e) = result {
@@ -116,17 +92,19 @@ fn load_theme() -> Theme {
 }
 
 fn update_application(
+  bus: BusSender,
+  ipc: &Ipc,
   ui: &Ui,
   toast: &mut Toast,
   views: &mut Views,
   registry: &mut Registry,
-  recorder: &mut Recorder,
   key: Key,
 ) -> bool {
   toast.status = None;
   let view = views.current();
   let commands = view.mode.update(
     ModeContext {
+      ipc,
       toast,
       buffer: &mut view.buffer,
       window: &mut view.window,
@@ -140,7 +118,7 @@ fn update_application(
         let view = views.current();
         view.mode = next_mode;
       }
-      UpdateCommand::SendKeys(keys) => recorder.add(keys),
+      UpdateCommand::SendKeys(keys) => bus.send(BusEvent::Keys(keys)).expect("unable to send keys to bus"),
       UpdateCommand::ViewPrev => views.prev(),
       UpdateCommand::ViewNext => views.next(),
       UpdateCommand::Open(filename) => {
@@ -167,4 +145,19 @@ fn update_application(
     }
   }
   false
+}
+
+fn enforce_cursor_visibility(view: &mut View) {
+  if view.window.keep_cursor_visible {
+    let target_cursor = view
+      .mode
+      .preview_selections()
+      .and_then(|ps| ps.first())
+      .unwrap_or(view.buffer.primary_selection())
+      .cursor();
+    view
+      .window
+      .scroll_into_view(&view.buffer.contents, target_cursor);
+  }
+  view.window.keep_cursor_visible = true;
 }

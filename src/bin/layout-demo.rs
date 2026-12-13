@@ -1,9 +1,11 @@
 use rust_editor::*;
 use std::panic::{catch_unwind, resume_unwind};
+use std::sync::mpsc;
 
 fn main() {
   let result = catch_unwind(|| {
-    let mut t = Terminal::create();
+    let (tx, rx) = mpsc::channel();
+    let mut t = Terminal::create(tx);
     let mut ui: Flex<Vec<Box<dyn Component>>> = column(vec![
       Box::new(
         style(
@@ -55,7 +57,7 @@ fn main() {
     };
     ui.draw(ctx, 0, 0);
     t.present();
-    t.poll();
+    rx.recv().expect("failed to poll event bus");
   });
   if let Err(e) = result {
     resume_unwind(e);

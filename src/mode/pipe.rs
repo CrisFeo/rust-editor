@@ -20,6 +20,7 @@ impl Mode for Pipe {
       MiniEditorCommand::Cancel => return vec![Normal::switch_to()],
       MiniEditorCommand::Submit => {
         let outputs = pipe_selections_thru_script(
+          ctx.ipc,
           &self.editor.value,
           &ctx.buffer.contents,
           &ctx.buffer.selections,
@@ -52,6 +53,7 @@ impl Mode for Pipe {
 type SelectionOutputs = Vec<(Selection, String)>;
 
 fn pipe_selections_thru_script(
+  ipc: &Ipc,
   script: &Rope,
   contents: &Rope,
   selections: &[Selection],
@@ -63,6 +65,7 @@ fn pipe_selections_thru_script(
   command.stdin(Stdio::piped());
   command.stdout(Stdio::piped());
   command.stderr(Stdio::piped());
+  command.env("COMMAND_FIFO", ipc.path());
   let mut results = Vec::with_capacity(selections.len());
   for selection in selections.iter() {
     let mut child = match command.spawn() {

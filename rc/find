@@ -1,5 +1,5 @@
 #!/bin/sh
 set -euf
 
-result="$(ag -l < /dev/null | fzf)"
-echo "$result"
+result="$(rg -l . < /dev/null | fzf)"
+printf "qo${result}<RET>" > "$COMMAND_FIFO"
