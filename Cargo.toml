@@ -7,6 +7,9 @@ default-run = "rust-editor"
 [[bin]]
 name = "layout-demo"
 
+[[bin]]
+name = "rawterm-demo"
+
 [profile.dev]
 opt-level = 1
 debug = 1

@@ -14,11 +14,10 @@ fn main() {
     let mut toast = Toast::default();
     views.add(load_buffer(filename), Window::new(ui.buffer_size()));
     'main_loop: loop {
-      let view = views.current();
-      ui.render(&toast, view);
+      ui.render(&toast, views.current());
       let event = bus.poll();
       let Some(event) = event else {
-        break 'main_loop;
+        break;
       };
       match event {
         BusEvent::Keys(keys) => {
@@ -38,13 +37,17 @@ fn main() {
           }
         },
         BusEvent::Redraw => {
-          let view = views.current();
-          view.window.set_size(ui.buffer_size());
+          views
+            .current()
+            .window
+            .set_size(ui.buffer_size());
         }
         BusEvent::Suspend => {
           ui.suspend();
-          let view = views.current();
-          view.window.set_size(ui.buffer_size());
+          bus
+            .split()
+            .send(BusEvent::Redraw)
+            .expect("should be able to send a redraw after resume");
         }
       }
       enforce_cursor_visibility(views.current());
