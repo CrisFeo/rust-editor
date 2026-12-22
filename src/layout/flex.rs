@@ -12,25 +12,21 @@ pub struct Flex<C> {
   pub children: C,
 }
 
-pub fn row<C>(
-  children: C,
-) -> Flex<C> {
+pub fn row<C>(children: C) -> Flex<C> {
   Flex {
-  	geo: Default::default(),
-  	offsets: vec![],
-  	direction: Direction::Horizontal,
-  	children,
+    geo: Default::default(),
+    offsets: vec![],
+    direction: Direction::Horizontal,
+    children,
   }
 }
 
-pub fn column<C>(
-  children: C,
-) -> Flex<C> {
+pub fn column<C>(children: C) -> Flex<C> {
   Flex {
-  	geo: Default::default(),
-  	offsets: vec![],
-  	direction: Direction::Vertical,
-  	children,
+    geo: Default::default(),
+    offsets: vec![],
+    direction: Direction::Vertical,
+    children,
   }
 }
 
@@ -45,22 +41,26 @@ impl Component for Flex<Children> {
     for child in self.children.iter_mut() {
       let c = match self.direction {
         Direction::Horizontal => Constraints {
-        min_width: 0,
-        max_width: c.max_width - main_size,
-        min_height: c.min_height,
-        max_height: c.max_height,
+          min_width: 0,
+          max_width: c.max_width - main_size,
+          min_height: c.min_height,
+          max_height: c.max_height,
         },
         Direction::Vertical => Constraints {
-        min_width: c.min_width,
-        max_width: c.max_width,
-        min_height: 0,
-        max_height: c.max_height - main_size,
+          min_width: c.min_width,
+          max_width: c.max_width,
+          min_height: 0,
+          max_height: c.max_height - main_size,
         },
       };
       let child_geo = child.layout(c);
       let (child_main, child_cross) = match self.direction {
-        Direction::Horizontal => (child_geo.width, child_geo.height),
-        Direction::Vertical => (child_geo.height, child_geo.width),
+        Direction::Horizontal => {
+          (child_geo.width, child_geo.height)
+        }
+        Direction::Vertical => {
+          (child_geo.height, child_geo.width)
+        }
       };
       self.offsets.push(main_size);
       cross_size = cross_size.max(child_cross);

@@ -29,7 +29,9 @@ impl Buffer {
         let reader = BufReader::new(file);
         Rope::from_reader(reader)
       }
-      Err(e) if e.kind() == ErrorKind::NotFound => Ok(Rope::new()),
+      Err(e) if e.kind() == ErrorKind::NotFound => {
+        Ok(Rope::new())
+      }
       Err(e) => Err(e),
     }?;
     Ok(Self {
@@ -51,7 +53,9 @@ impl Buffer {
         let reader = BufReader::new(file);
         Rope::from_reader(reader)
       }
-      Err(e) if e.kind() == ErrorKind::NotFound => Ok(Rope::new()),
+      Err(e) if e.kind() == ErrorKind::NotFound => {
+        Ok(Rope::new())
+      }
       Err(e) => Err(e),
     }?;
     self.selections = vec![Selection::new_at_end(0, 0)];
@@ -77,10 +81,9 @@ impl Buffer {
   }
 
   pub fn primary_selection(&self) -> &Selection {
-    self
-      .selections
-      .get(self.primary_selection)
-      .expect("selections should always contain a primary selection")
+    self.selections.get(self.primary_selection).expect(
+      "selections should always contain a primary selection",
+    )
   }
 
   pub fn set_selections(&mut self, selections: Vec<Selection>) {
@@ -97,7 +100,8 @@ impl Buffer {
         let selection = self.selections.get_mut(i).expect(
           "should be able to retrieve selection at index less than length when applying operation",
         );
-        let change = selection.apply_operation(&mut self.contents, *op);
+        let change =
+          selection.apply_operation(&mut self.contents, *op);
         for j in i + 1..self.selections.len() {
           let next_selection = self
             .selections
@@ -114,7 +118,8 @@ impl Buffer {
   pub fn cleanup_overlaps(&mut self) {
     merge_overlapping_selections(&mut self.selections);
     if self.primary_selection >= self.selections.len() {
-      self.primary_selection = self.selections.len().saturating_sub(1);
+      self.primary_selection =
+        self.selections.len().saturating_sub(1);
     }
   }
 }

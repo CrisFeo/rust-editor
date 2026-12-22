@@ -7,20 +7,14 @@ fn main() {
     let (tx, rx) = mpsc::channel();
     let mut t = Terminal::create(tx);
     let mut ui: Flex<Vec<Box<dyn Component>>> = column(vec![
-      Box::new(
-        style(
-          Some(Some(Color::Red)),
-          None,
-          fill(
-            '#',
-            fixed(
-              Some(5),
-              Some(5),
-              Some(text("wassup yall"))
-            ),
-          ),
+      Box::new(style(
+        Some(Some(Color::Red)),
+        None,
+        fill(
+          '#',
+          fixed(Some(5), Some(5), Some(text("wassup yall"))),
         ),
-      ),
+      )),
       Box::new(text("hello world")),
     ]);
     /*
@@ -51,9 +45,9 @@ fn main() {
       max_height,
     });
     let ctx = DrawContext {
-			terminal: &mut t,
-			fg: None,
-			bg: None,
+      terminal: &mut t,
+      fg: None,
+      bg: None,
     };
     ui.draw(ctx, 0, 0);
     t.present();

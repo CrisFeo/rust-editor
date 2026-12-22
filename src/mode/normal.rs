@@ -52,14 +52,22 @@ mode!(Normal, "normal", HELP_TEXT, |key, ctx: ModeContext| {
     Char('r') => return vec![Pipe::switch_to()],
 
     // Anchor movements
-    Char('h') => ctx.buffer.apply_operations(&[Op::MoveByChar(-1)]),
-    Char('j') => ctx.buffer.apply_operations(&[Op::MoveByLine(1)]),
-    Char('k') => ctx.buffer.apply_operations(&[Op::MoveByLine(-1)]),
-    Char('l') => ctx.buffer.apply_operations(&[Op::MoveByChar(1)]),
-    Left      => ctx.buffer.apply_operations(&[Op::MoveByChar(-1)]),
-    Down      => ctx.buffer.apply_operations(&[Op::MoveByLine(1)]),
-    Up        => ctx.buffer.apply_operations(&[Op::MoveByLine(-1)]),
-    Right     => ctx.buffer.apply_operations(&[Op::MoveByChar(1)]),
+    Char('h') => {
+      ctx.buffer.apply_operations(&[Op::MoveByChar(-1)])
+    }
+    Char('j') => {
+      ctx.buffer.apply_operations(&[Op::MoveByLine(1)])
+    }
+    Char('k') => {
+      ctx.buffer.apply_operations(&[Op::MoveByLine(-1)])
+    }
+    Char('l') => {
+      ctx.buffer.apply_operations(&[Op::MoveByChar(1)])
+    }
+    Left => ctx.buffer.apply_operations(&[Op::MoveByChar(-1)]),
+    Down => ctx.buffer.apply_operations(&[Op::MoveByLine(1)]),
+    Up => ctx.buffer.apply_operations(&[Op::MoveByLine(-1)]),
+    Right => ctx.buffer.apply_operations(&[Op::MoveByChar(1)]),
     Char('g') => return vec![SeekDirection::switch_to()],
     Char('b') => ctx.buffer.apply_operations(&[Op::Swap]),
     Char('n') => ctx.buffer.apply_operations(&[Op::Collapse]),
@@ -74,7 +82,10 @@ mode!(Normal, "normal", HELP_TEXT, |key, ctx: ModeContext| {
   vec![]
 });
 
-pub fn take_register_target(registry: &mut Registry, default: &str) -> String {
+pub fn take_register_target(
+  registry: &mut Registry,
+  default: &str,
+) -> String {
   let Some(target) = registry.get("target") else {
     return default.to_string();
   };
@@ -88,7 +99,8 @@ pub fn take_register_target(registry: &mut Registry, default: &str) -> String {
 }
 
 fn playback(ctx: ModeContext) -> Vec<UpdateCommand> {
-  let name = take_register_target(ctx.registry, PLAYBACK_REGISTER);
+  let name =
+    take_register_target(ctx.registry, PLAYBACK_REGISTER);
   let Some(register) = ctx.registry.get(&name) else {
     return vec![];
   };
@@ -106,6 +118,7 @@ fn delete_selection(buffer: &mut Buffer) {
 }
 
 fn select_entire_buffer(buffer: &mut Buffer) {
-  let selections = vec![Selection::new_at_end(0, buffer.contents.len_chars())];
+  let selections =
+    vec![Selection::new_at_end(0, buffer.contents.len_chars())];
   buffer.set_selections(selections);
 }

@@ -12,7 +12,8 @@ fn main() {
     let mut views = Views::default();
     let mut registry = Registry::default();
     let mut toast = Toast::default();
-    views.add(load_buffer(filename), Window::new(ui.buffer_size()));
+    views
+      .add(load_buffer(filename), Window::new(ui.buffer_size()));
     'main_loop: loop {
       ui.render(&toast, views.current());
       let event = bus.poll();
@@ -35,19 +36,15 @@ fn main() {
               break 'main_loop;
             }
           }
-        },
+        }
         BusEvent::Redraw => {
-          views
-            .current()
-            .window
-            .set_size(ui.buffer_size());
+          views.current().window.set_size(ui.buffer_size());
         }
         BusEvent::Suspend => {
           ui.suspend();
-          bus
-            .split()
-            .send(BusEvent::Redraw)
-            .expect("should be able to send a redraw after resume");
+          bus.split().send(BusEvent::Redraw).expect(
+            "should be able to send a redraw after resume",
+          );
         }
       }
       enforce_cursor_visibility(views.current());
@@ -121,7 +118,9 @@ fn update_application(
         let view = views.current();
         view.mode = next_mode;
       }
-      UpdateCommand::SendKeys(keys) => bus.send(BusEvent::Keys(keys)).expect("unable to send keys to bus"),
+      UpdateCommand::SendKeys(keys) => bus
+        .send(BusEvent::Keys(keys))
+        .expect("unable to send keys to bus"),
       UpdateCommand::ViewPrev => views.prev(),
       UpdateCommand::ViewNext => views.next(),
       UpdateCommand::Open(filename) => {
@@ -133,7 +132,10 @@ fn update_application(
           let found = views.find(&filename);
           let index = match found {
             Some(index) => index,
-            None => views.add(load_buffer(Some(filename)), Window::new(ui.buffer_size())),
+            None => views.add(
+              load_buffer(Some(filename)),
+              Window::new(ui.buffer_size()),
+            ),
           };
           views.goto(index);
         }

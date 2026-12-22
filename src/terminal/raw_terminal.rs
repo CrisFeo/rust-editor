@@ -1,6 +1,6 @@
 use super::stdin_reader::*;
 use std::error::Error;
-use std::io::{self, Write, BufWriter, Stdout};
+use std::io::{self, BufWriter, Stdout, Write};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
@@ -21,7 +21,8 @@ impl Drop for RawTerminal {
 
 impl RawTerminal {
   pub fn create() -> Result<Self> {
-    let mut output = BufWriter::with_capacity(1 << 14, io::stdout());
+    let mut output =
+      BufWriter::with_capacity(1 << 14, io::stdout());
     let stdin_reader_thread = StdinReader::create()?;
     let old_termios = enter_raw_mode()?;
     enter_alt_screen(&mut output)?;
@@ -53,7 +54,6 @@ impl RawTerminal {
   pub fn output(&mut self) -> &mut BufWriter<Stdout> {
     &mut self.output
   }
-
 }
 
 fn enter_raw_mode() -> Result<libc::termios> {
@@ -72,7 +72,11 @@ fn enter_raw_mode() -> Result<libc::termios> {
   raw_termios.c_cc[libc::VMIN] = 1;
   raw_termios.c_cc[libc::VTIME] = 0;
   let result = unsafe {
-    libc::tcsetattr(libc::STDIN_FILENO, libc::TCSAFLUSH, &raw_termios)
+    libc::tcsetattr(
+      libc::STDIN_FILENO,
+      libc::TCSAFLUSH,
+      &raw_termios,
+    )
   };
   if result != 0 {
     return Err(io::Error::last_os_error().into());
@@ -82,7 +86,11 @@ fn enter_raw_mode() -> Result<libc::termios> {
 
 fn exit_raw_mode(old_termios: libc::termios) -> Result<()> {
   let result = unsafe {
-    libc::tcsetattr(libc::STDIN_FILENO, libc::TCSAFLUSH, &old_termios)
+    libc::tcsetattr(
+      libc::STDIN_FILENO,
+      libc::TCSAFLUSH,
+      &old_termios,
+    )
   };
   if result != 0 {
     return Err(io::Error::last_os_error().into());
@@ -90,7 +98,9 @@ fn exit_raw_mode(old_termios: libc::termios) -> Result<()> {
   Ok(())
 }
 
-fn enter_alt_screen(output: &mut BufWriter<Stdout>) -> Result<()> {
+fn enter_alt_screen(
+  output: &mut BufWriter<Stdout>,
+) -> Result<()> {
   write!(output, "\x1b[?1049h")?; // enter alt screen
   write!(output, "\x1b[?25l")?; // hide cursor
   write!(output, "\x1b[2J")?; // clear screen
@@ -98,7 +108,9 @@ fn enter_alt_screen(output: &mut BufWriter<Stdout>) -> Result<()> {
   Ok(())
 }
 
-fn exit_alt_screen(output: &mut BufWriter<Stdout>) -> Result<()> {
+fn exit_alt_screen(
+  output: &mut BufWriter<Stdout>,
+) -> Result<()> {
   write!(output, "\x1b[?25h")?; // show cursor
   write!(output, "\x1b[?1049l")?; // exit alt screen
   output.flush()?;

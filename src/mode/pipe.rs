@@ -15,9 +15,15 @@ impl Pipe {
 }
 
 impl Mode for Pipe {
-  fn update(&mut self, ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+  fn update(
+    &mut self,
+    ctx: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand> {
     match self.editor.update(key) {
-      MiniEditorCommand::Cancel => return vec![Normal::switch_to()],
+      MiniEditorCommand::Cancel => {
+        return vec![Normal::switch_to()]
+      }
       MiniEditorCommand::Submit => {
         let outputs = pipe_selections_thru_script(
           ctx.ipc,
@@ -32,7 +38,10 @@ impl Mode for Pipe {
             return vec![Normal::switch_to()];
           }
         };
-        replace_selections_with_outputs(ctx.buffer, &mut outputs);
+        replace_selections_with_outputs(
+          ctx.buffer,
+          &mut outputs,
+        );
         return vec![Normal::switch_to()];
       }
       MiniEditorCommand::Update => {}
@@ -70,21 +79,35 @@ fn pipe_selections_thru_script(
   for selection in selections.iter() {
     let mut child = match command.spawn() {
       Ok(child) => child,
-      Err(e) => return Err(format!("failed to spawn child process: {e:?}")),
+      Err(e) => {
+        return Err(format!(
+          "failed to spawn child process: {e:?}"
+        ))
+      }
     };
     let mut stdin = match child.stdin.take() {
       Some(stdin) => stdin,
-      None => return Err("failed to open child process stdin".into()),
+      None => {
+        return Err("failed to open child process stdin".into())
+      }
     };
     let input = selection.slice(contents);
     let input = input.bytes().collect::<Vec<u8>>();
     if let Err(e) = stdin.write_all(&input) {
-      return Err(format!("failed to write to child process stdin: {e:?}"));
+      return Err(format!(
+        "failed to write to child process stdin: {e:?}"
+      ));
     }
     drop(stdin);
     let output = match child.wait_with_output() {
-      Ok(output) => String::from_utf8_lossy(&output.stdout).to_string(),
-      Err(e) => return Err(format!("failed to read child process stdout: {e:?}")),
+      Ok(output) => {
+        String::from_utf8_lossy(&output.stdout).to_string()
+      }
+      Err(e) => {
+        return Err(format!(
+          "failed to read child process stdout: {e:?}"
+        ))
+      }
     };
     results.push((*selection, output));
   }
@@ -92,14 +115,21 @@ fn pipe_selections_thru_script(
   Ok(results)
 }
 
-fn replace_selections_with_outputs(buffer: &mut Buffer, outputs: &mut SelectionOutputs) {
+fn replace_selections_with_outputs(
+  buffer: &mut Buffer,
+  outputs: &mut SelectionOutputs,
+) {
   let mut selections = Vec::with_capacity(outputs.len());
   for i in 0..outputs.len() {
     let (selection, output) = outputs
       .get_mut(i)
       .expect("should be able to retrieve selection at index less than length when piping");
-    let change_a = selection.apply_operation(&mut buffer.contents, Op::RemoveAll);
-    let change_b = selection.apply_operation(&mut buffer.contents, Op::InsertStr(output));
+    let change_a = selection
+      .apply_operation(&mut buffer.contents, Op::RemoveAll);
+    let change_b = selection.apply_operation(
+      &mut buffer.contents,
+      Op::InsertStr(output),
+    );
     selections.push(*selection);
     for j in i + 1..outputs.len() {
       let (next_selection, _) = outputs

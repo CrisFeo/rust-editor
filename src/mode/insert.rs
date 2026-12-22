@@ -10,7 +10,11 @@ impl Insert {
 }
 
 impl Mode for Insert {
-  fn update(&mut self, ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+  fn update(
+    &mut self,
+    ctx: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand> {
     use crate::key::Key::*;
     match key {
       Esc => {
@@ -19,8 +23,12 @@ impl Mode for Insert {
       }
       Backspace => ctx.buffer.apply_operations(&[Op::Remove]),
       Tab => ctx.buffer.apply_operations(&[Op::InsertStr("  ")]),
-      Enter => ctx.buffer.apply_operations(&[Op::InsertChar('\n')]),
-      Char(ch) => ctx.buffer.apply_operations(&[Op::InsertChar(ch)]),
+      Enter => {
+        ctx.buffer.apply_operations(&[Op::InsertChar('\n')])
+      }
+      Char(ch) => {
+        ctx.buffer.apply_operations(&[Op::InsertChar(ch)])
+      }
       _ => {}
     }
     vec![]

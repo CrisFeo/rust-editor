@@ -24,7 +24,11 @@ impl Window {
     self.height = size.1;
   }
 
-  pub fn to_scroll_position(&self, contents: &Rope, index: usize) -> Option<(usize, usize)> {
+  pub fn to_scroll_position(
+    &self,
+    contents: &Rope,
+    index: usize,
+  ) -> Option<(usize, usize)> {
     let row = contents.char_to_line(index);
     if row < self.scroll_top {
       return None;
@@ -38,7 +42,12 @@ impl Window {
     Some((row, col))
   }
 
-  pub fn to_index(&self, contents: &Rope, row: usize, col: usize) -> usize {
+  pub fn to_index(
+    &self,
+    contents: &Rope,
+    row: usize,
+    col: usize,
+  ) -> usize {
     let row = self.scroll_top + row;
     let col = self.scroll_left + col;
     if row >= contents.len_lines() {
@@ -47,7 +56,11 @@ impl Window {
     contents.line_to_char(row) + col
   }
 
-  pub fn scroll_into_view(&mut self, contents: &Rope, index: usize) {
+  pub fn scroll_into_view(
+    &mut self,
+    contents: &Rope,
+    index: usize,
+  ) {
     if contents.len_chars() == 0 {
       self.scroll_top = 0;
       self.scroll_left = 0;
@@ -59,14 +72,16 @@ impl Window {
       self.scroll_top = row;
     }
     if row >= self.scroll_top.saturating_add(self.height) {
-      self.scroll_top = row.saturating_sub(self.height.saturating_sub(1));
+      self.scroll_top =
+        row.saturating_sub(self.height.saturating_sub(1));
     }
     let col = index.saturating_sub(contents.line_to_char(row));
     if col < self.scroll_left {
       self.scroll_left = col;
     }
     if col >= self.scroll_left.saturating_add(self.width) {
-      self.scroll_left = col.saturating_sub(self.width.saturating_sub(1));
+      self.scroll_left =
+        col.saturating_sub(self.width.saturating_sub(1));
     }
   }
 }

@@ -15,9 +15,15 @@ impl Open {
 }
 
 impl Mode for Open {
-  fn update(&mut self, _ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+  fn update(
+    &mut self,
+    _ctx: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand> {
     match self.editor.update(key) {
-      MiniEditorCommand::Cancel => return vec![Normal::switch_to()],
+      MiniEditorCommand::Cancel => {
+        return vec![Normal::switch_to()]
+      }
       MiniEditorCommand::Submit => {
         return vec![
           Normal::switch_to(),

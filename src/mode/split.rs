@@ -6,14 +6,19 @@ const HELP_TEXT: &str = "
 `r` split selection around matches
 ";
 
-mode!(SplitType, "split (choose type)", HELP_TEXT, |key, _ctx| {
-  use crate::Key::*;
-  match key {
-    Char('s') => vec![Split::switch_to(false)],
-    Char('r') => vec![Split::switch_to(true)],
-    _ => vec![Normal::switch_to()],
+mode!(
+  SplitType,
+  "split (choose type)",
+  HELP_TEXT,
+  |key, _ctx| {
+    use crate::Key::*;
+    match key {
+      Char('s') => vec![Split::switch_to(false)],
+      Char('r') => vec![Split::switch_to(true)],
+      _ => vec![Normal::switch_to()],
+    }
   }
-});
+);
 
 #[derive(Debug, Clone)]
 enum ModeResult {
@@ -41,18 +46,35 @@ impl Split {
 }
 
 impl Mode for Split {
-  fn update(&mut self, ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+  fn update(
+    &mut self,
+    ctx: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand> {
     match self.editor.update(key) {
-      MiniEditorCommand::Cancel => return vec![Normal::switch_to()],
-      MiniEditorCommand::Update => update_preview(self, ctx.buffer),
+      MiniEditorCommand::Cancel => {
+        return vec![Normal::switch_to()]
+      }
+      MiniEditorCommand::Update => {
+        update_preview(self, ctx.buffer)
+      }
       MiniEditorCommand::Submit => {
         let command = self.editor.value.to_string();
         let result = match self.reject {
-          true => reject(&ctx.buffer.contents, &ctx.buffer.selections, &command),
-          false => accept(&ctx.buffer.contents, &ctx.buffer.selections, &command),
+          true => reject(
+            &ctx.buffer.contents,
+            &ctx.buffer.selections,
+            &command,
+          ),
+          false => accept(
+            &ctx.buffer.contents,
+            &ctx.buffer.selections,
+            &command,
+          ),
         };
         if let ModeResult::Ok(selections) = result {
-          ctx.buffer.primary_selection = selections.len().saturating_sub(1);
+          ctx.buffer.primary_selection =
+            selections.len().saturating_sub(1);
           ctx.buffer.set_selections(selections);
         }
         return vec![Normal::switch_to()];
@@ -69,7 +91,8 @@ impl Mode for Split {
       ModeResult::Ok(x) if x.is_empty() => "[_]",
       ModeResult::Ok(_) => "[*]",
     };
-    format!("split {} > {}", match_indicator, self.editor.value).into()
+    format!("split {} > {}", match_indicator, self.editor.value)
+      .into()
   }
 
   fn preview_selections(&self) -> Option<&Vec<Selection>> {
@@ -85,13 +108,21 @@ impl Mode for Split {
 fn update_preview(mode: &mut Split, buffer: &Buffer) {
   let command = mode.editor.value.to_string();
   let result = match mode.reject {
-    true => reject(&buffer.contents, &buffer.selections, &command),
-    false => accept(&buffer.contents, &buffer.selections, &command),
+    true => {
+      reject(&buffer.contents, &buffer.selections, &command)
+    }
+    false => {
+      accept(&buffer.contents, &buffer.selections, &command)
+    }
   };
   mode.preview = result;
 }
 
-fn accept(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResult {
+fn accept(
+  contents: &Rope,
+  selections: &[Selection],
+  pattern: &str,
+) -> ModeResult {
   if pattern.is_empty() {
     return ModeResult::Empty;
   }
@@ -100,7 +131,8 @@ fn accept(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResul
   };
   let mut new_selections = vec![];
   for selection in selections.iter() {
-    let results = regex.find(contents, selection.start(), selection.end());
+    let results =
+      regex.find(contents, selection.start(), selection.end());
     for (start, end) in results {
       new_selections.push(Selection::new_at_end(start, end));
     }
@@ -108,7 +140,11 @@ fn accept(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResul
   ModeResult::Ok(new_selections)
 }
 
-fn reject(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResult {
+fn reject(
+  contents: &Rope,
+  selections: &[Selection],
+  pattern: &str,
+) -> ModeResult {
   if pattern.is_empty() {
     return ModeResult::Empty;
   }
@@ -118,7 +154,8 @@ fn reject(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResul
   let mut new_selections = vec![];
   for selection in selections.iter() {
     let mut next_start = selection.start();
-    let results = regex.find(contents, selection.start(), selection.end());
+    let results =
+      regex.find(contents, selection.start(), selection.end());
     for (match_start, match_end) in results {
       if match_start > selection.start() {
         new_selections.push(Selection::new_at_end(
@@ -129,7 +166,10 @@ fn reject(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResul
       next_start = match_end.saturating_add(1);
     }
     if next_start < selection.end() {
-      new_selections.push(Selection::new_at_end(next_start, selection.end()));
+      new_selections.push(Selection::new_at_end(
+        next_start,
+        selection.end(),
+      ));
     }
   }
   ModeResult::Ok(new_selections)

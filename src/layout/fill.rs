@@ -6,14 +6,11 @@ pub struct Fill<C> {
   pub child: C,
 }
 
-pub fn fill<C>(
-  ch: char,
-  child: C,
-) -> Fill<C> {
+pub fn fill<C>(ch: char, child: C) -> Fill<C> {
   Fill {
-  	geo: Default::default(),
-  	ch,
-  	child,
+    geo: Default::default(),
+    ch,
+    child,
   }
 }
 

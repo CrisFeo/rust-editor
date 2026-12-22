@@ -47,18 +47,35 @@ impl Seek {
 }
 
 impl Mode for Seek {
-  fn update(&mut self, ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+  fn update(
+    &mut self,
+    ctx: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand> {
     match self.editor.update(key) {
-      MiniEditorCommand::Cancel => return vec![Normal::switch_to()],
-      MiniEditorCommand::Update => update_preview(self, ctx.buffer),
+      MiniEditorCommand::Cancel => {
+        return vec![Normal::switch_to()]
+      }
+      MiniEditorCommand::Update => {
+        update_preview(self, ctx.buffer)
+      }
       MiniEditorCommand::Submit => {
         let command = self.editor.value.to_string();
         let result = match self.reverse {
-          true => reverse(&ctx.buffer.contents, &ctx.buffer.selections, &command),
-          false => forward(&ctx.buffer.contents, &ctx.buffer.selections, &command),
+          true => reverse(
+            &ctx.buffer.contents,
+            &ctx.buffer.selections,
+            &command,
+          ),
+          false => forward(
+            &ctx.buffer.contents,
+            &ctx.buffer.selections,
+            &command,
+          ),
         };
         if let ModeResult::Ok(selections) = result {
-          ctx.buffer.primary_selection = selections.len().saturating_sub(1);
+          ctx.buffer.primary_selection =
+            selections.len().saturating_sub(1);
           ctx.buffer.set_selections(selections);
         }
         return vec![Normal::switch_to()];
@@ -75,7 +92,8 @@ impl Mode for Seek {
       ModeResult::Same => "[_]",
       ModeResult::Ok(_) => "[*]",
     };
-    format!("seek {} > {}", match_indicator, self.editor.value).into()
+    format!("seek {} > {}", match_indicator, self.editor.value)
+      .into()
   }
 
   fn preview_selections(&self) -> Option<&Vec<Selection>> {
@@ -91,13 +109,21 @@ impl Mode for Seek {
 fn update_preview(mode: &mut Seek, buffer: &Buffer) {
   let command = mode.editor.value.to_string();
   let result = match mode.reverse {
-    true => reverse(&buffer.contents, &buffer.selections, &command),
-    false => forward(&buffer.contents, &buffer.selections, &command),
+    true => {
+      reverse(&buffer.contents, &buffer.selections, &command)
+    }
+    false => {
+      forward(&buffer.contents, &buffer.selections, &command)
+    }
   };
   mode.preview = result;
 }
 
-fn forward(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResult {
+fn forward(
+  contents: &Rope,
+  selections: &[Selection],
+  pattern: &str,
+) -> ModeResult {
   if pattern.is_empty() {
     return ModeResult::Empty;
   }
@@ -110,8 +136,10 @@ fn forward(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResu
     let contents_end = contents.len_chars().saturating_sub(1);
     // begin the search from the character after the active anchor to allow
     // seeking to the next instance of the character under the cursor
-    let start = selection.cursor().saturating_add(1).min(contents_end);
-    let result = regex.find(contents, start, contents_end).next();
+    let start =
+      selection.cursor().saturating_add(1).min(contents_end);
+    let result =
+      regex.find(contents, start, contents_end).next();
     let new_selection = match result {
       Some((start, end)) => {
         changed = true;
@@ -128,7 +156,11 @@ fn forward(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResu
   }
 }
 
-fn reverse(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResult {
+fn reverse(
+  contents: &Rope,
+  selections: &[Selection],
+  pattern: &str,
+) -> ModeResult {
   if pattern.is_empty() {
     return ModeResult::Empty;
   }
@@ -158,7 +190,11 @@ fn reverse(contents: &Rope, selections: &[Selection], pattern: &str) -> ModeResu
   }
 }
 
-fn move_cursor(selection: Selection, start: usize, end: usize) -> Selection {
+fn move_cursor(
+  selection: Selection,
+  start: usize,
+  end: usize,
+) -> Selection {
   // update the provided selection to use the new bounds taking into account
   // the seeked anchor "crossing over" the other
   match selection.side() {

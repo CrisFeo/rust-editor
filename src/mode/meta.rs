@@ -16,15 +16,20 @@ mode!(Meta, "meta", HELP_TEXT, |key, ctx| {
     Char('w') => save(ctx),
     Char('o') => vec![Open::switch_to()],
     Char('c') => vec![Normal::switch_to(), UpdateCommand::Close],
-    Char('h') => vec![Normal::switch_to(), UpdateCommand::ViewPrev],
-    Char('l') => vec![Normal::switch_to(), UpdateCommand::ViewNext],
+    Char('h') => {
+      vec![Normal::switch_to(), UpdateCommand::ViewPrev]
+    }
+    Char('l') => {
+      vec![Normal::switch_to(), UpdateCommand::ViewNext]
+    }
     _ => vec![Normal::switch_to()],
   }
 });
 
 fn save(ctx: ModeContext) -> Vec<UpdateCommand> {
   if ctx.buffer.filename.is_none() {
-    ctx.toast.status = Some("scratch buffers cannot be saved".into());
+    ctx.toast.status =
+      Some("scratch buffers cannot be saved".into());
   } else if ctx.buffer.save() {
     ctx.toast.status = Some("file saved!".into());
   } else {

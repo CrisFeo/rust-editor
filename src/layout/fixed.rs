@@ -12,16 +12,19 @@ pub fn fixed<C>(
   child: Option<C>,
 ) -> Fixed<C> {
   Fixed {
-  	width,
-  	height,
-  	child,
+    width,
+    height,
+    child,
   }
 }
 
 impl<C: Component> Component for Fixed<C> {
   fn layout(&mut self, c: Constraints) -> Geometry {
-    let width = c.min_width.max(c.max_width.min(self.width.unwrap_or(0)));
-    let height = c.min_height.max(c.max_height.min(self.height.unwrap_or(0)));
+    let width =
+      c.min_width.max(c.max_width.min(self.width.unwrap_or(0)));
+    let height = c
+      .min_height
+      .max(c.max_height.min(self.height.unwrap_or(0)));
     if let Some(child) = &mut self.child {
       child.layout(Constraints {
         min_width: width,
@@ -30,10 +33,7 @@ impl<C: Component> Component for Fixed<C> {
         max_height: height,
       });
     }
-    Geometry {
-      width,
-      height,
-    }
+    Geometry { width, height }
   }
 
   fn draw(&self, c: DrawContext, x: usize, y: usize) {

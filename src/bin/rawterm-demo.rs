@@ -1,9 +1,9 @@
 use rust_editor::*;
+use std::io::Write;
 use std::panic::{catch_unwind, resume_unwind};
+use std::process::Command;
 use std::thread::sleep;
 use std::time::Duration;
-use std::process::Command;
-use std::io::Write;
 
 fn main() {
   let result = catch_unwind(|| {
@@ -21,7 +21,7 @@ fn main() {
               terminal.suspend().unwrap();
               sleep(Duration::from_secs(3));
               terminal.resume().unwrap();
-            },
+            }
             input => {
               let mut command = Command::new("sh");
               command.arg("-c");
@@ -30,7 +30,7 @@ fn main() {
               let child = command.spawn().unwrap();
               child.wait_with_output().unwrap();
               terminal.resume().unwrap();
-            },
+            }
           }
           buffer.clear();
         }

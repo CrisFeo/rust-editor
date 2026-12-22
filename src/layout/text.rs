@@ -7,8 +7,8 @@ pub struct Text {
 
 pub fn text(value: &str) -> Text {
   Text {
-  	geo: Default::default(),
-  	value: value.into(),
+    geo: Default::default(),
+    value: value.into(),
   }
 }
 
@@ -17,22 +17,22 @@ impl Component for Text {
     let mut width = 0;
     let mut height = 0;
     let mut row_width = 0;
-		for ch in self.value.chars() {
-  		match ch {
-    		'\n' => {
-      		width = width.max(row_width);
-      		row_width = 0;
-      		height += 1;
-    		},
-    		_ => {
-      		row_width += 1;
-    		}
-  		}
-		}
-		if row_width > 0 {
-  		width = width.max(row_width);
-  		height += 1;
-		}
+    for ch in self.value.chars() {
+      match ch {
+        '\n' => {
+          width = width.max(row_width);
+          row_width = 0;
+          height += 1;
+        }
+        _ => {
+          row_width += 1;
+        }
+      }
+    }
+    if row_width > 0 {
+      width = width.max(row_width);
+      height += 1;
+    }
     self.geo = Geometry {
       width: c.min_width.max(c.max_width.min(width)),
       height: c.min_height.max(c.max_height.min(height)),

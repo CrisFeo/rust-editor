@@ -41,7 +41,11 @@ fn solo_primary_selection(buffer: &mut Buffer) {
 }
 
 fn cycle_primary_selection(buffer: &mut Buffer, delta: isize) {
-  buffer.primary_selection = wrap_add(buffer.selections.len(), buffer.primary_selection, delta)
+  buffer.primary_selection = wrap_add(
+    buffer.selections.len(),
+    buffer.primary_selection,
+    delta,
+  )
 }
 
 fn wrap_add(domain: usize, value: usize, delta: isize) -> usize {

@@ -47,7 +47,11 @@ pub struct ModeContext<'a> {
 }
 
 pub trait Mode {
-  fn update(&mut self, context: ModeContext, key: Key) -> Vec<UpdateCommand>;
+  fn update(
+    &mut self,
+    context: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand>;
 
   fn status(&self) -> CowStr<'_>;
 
@@ -68,7 +72,11 @@ macro_rules! mode {
     }
 
     impl Mode for $name {
-      fn update(&mut self, ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+      fn update(
+        &mut self,
+        ctx: ModeContext,
+        key: Key,
+      ) -> Vec<UpdateCommand> {
         if matches!(key, Key::Char('?')) {
           return help($help);
         }
@@ -84,7 +92,8 @@ macro_rules! mode {
 
 pub fn help(content: &str) -> Vec<UpdateCommand> {
   let content = escape_keys(content);
-  let input = format!("qo/tmp/help.txt<RET>uda{content}<RET><ESC>n");
+  let input =
+    format!("qo/tmp/help.txt<RET>uda{content}<RET><ESC>n");
   let keys = Key::from_input(&input);
   vec![UpdateCommand::SendKeys(keys)]
 }

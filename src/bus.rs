@@ -17,12 +17,8 @@ pub struct Bus {
 impl Default for Bus {
   fn default() -> Self {
     let (tx, rx) = mpsc::channel();
-    Self {
-      tx,
-      rx,
-    }
+    Self { tx, rx }
   }
-
 }
 
 impl Bus {

@@ -1,9 +1,12 @@
 use crate::*;
 use crossterm::event::{
-  read, DisableMouseCapture, EnableMouseCapture, Event as CrosstermEvent, KeyCode, KeyModifiers,
+  read, DisableMouseCapture, EnableMouseCapture,
+  Event as CrosstermEvent, KeyCode, KeyModifiers,
   MouseEventKind,
 };
-use crossterm::style::{Print, ResetColor, SetBackgroundColor, SetForegroundColor};
+use crossterm::style::{
+  Print, ResetColor, SetBackgroundColor, SetForegroundColor,
+};
 use crossterm::terminal::ClearType;
 use crossterm::{cursor, execute, queue, terminal};
 use gag::Hold;
@@ -59,18 +62,25 @@ pub struct Terminal {
 
 impl Terminal {
   pub fn create(tx: BusSender) -> Self {
-    let held_stderr = gag::Hold::stderr().expect("should gag stderr");
-    let mut output = BufWriter::with_capacity(1 << 14, io::stdout());
+    let held_stderr =
+      gag::Hold::stderr().expect("should gag stderr");
+    let mut output =
+      BufWriter::with_capacity(1 << 14, io::stdout());
     enter_controlled_terminal(&mut output);
-    queue!(output, terminal::Clear(ClearType::All)).expect("should clear screen");
-    queue!(output, cursor::MoveTo(0, 0)).expect("should move cursor when setting up");
-    queue!(output, ResetColor).expect("should reset colors when setting up");
-    queue!(output, EnableMouseCapture).expect("should enable mouse when setting up");
+    queue!(output, terminal::Clear(ClearType::All))
+      .expect("should clear screen");
+    queue!(output, cursor::MoveTo(0, 0))
+      .expect("should move cursor when setting up");
+    queue!(output, ResetColor)
+      .expect("should reset colors when setting up");
+    queue!(output, EnableMouseCapture)
+      .expect("should enable mouse when setting up");
     output
       .flush()
       .expect("should flush queued output when setting up");
     let (width, height) = {
-      let (width, height) = terminal::size().expect("should retrieve terminal size");
+      let (width, height) =
+        terminal::size().expect("should retrieve terminal size");
       (width as usize, height as usize)
     };
     let mut buffer = Vec::with_capacity(width * height);
@@ -98,7 +108,8 @@ impl Terminal {
     leave_controlled_terminal(&mut self.output, false);
     unsafe { libc::raise(libc::SIGTSTP) };
     enter_controlled_terminal(&mut self.output);
-    let size = terminal::window_size().expect("should retrieve size after resume");
+    let size = terminal::window_size()
+      .expect("should retrieve size after resume");
     self.width = size.columns as usize;
     self.height = size.rows as usize;
     self.buffer.resize(self.width * self.height, Cell::Unknown);
@@ -115,11 +126,19 @@ impl Terminal {
     }
   }
 
-  pub fn draw(&mut self, row: usize, col: usize, ch: char, bg: Option<Color>, fg: Option<Color>) {
+  pub fn draw(
+    &mut self,
+    row: usize,
+    col: usize,
+    ch: char,
+    bg: Option<Color>,
+    fg: Option<Color>,
+  ) {
     if row >= self.height || col >= self.width {
       return;
     }
-    self.buffer[row * self.width + col] = Cell::Changed(ch, bg, fg);
+    self.buffer[row * self.width + col] =
+      Cell::Changed(ch, bg, fg);
     if col < self.width {
       self.current_cursor = (row, col + 1);
     } else {
@@ -129,7 +148,11 @@ impl Terminal {
 
   fn set_cursor(&mut self, row: usize, col: usize) {
     if (row, col) != self.current_cursor {
-      queue!(self.output, cursor::MoveTo(col as u16, row as u16)).expect("should move cursor");
+      queue!(
+        self.output,
+        cursor::MoveTo(col as u16, row as u16)
+      )
+      .expect("should move cursor");
       self.current_cursor = (row, col);
     }
   }
@@ -137,11 +160,14 @@ impl Terminal {
   fn set_bg(&mut self, color: Option<Color>) {
     if color != self.current_bg {
       if let Some(color) = color {
-        queue!(self.output, SetBackgroundColor(color.into())).expect("should set background color");
+        queue!(self.output, SetBackgroundColor(color.into()))
+          .expect("should set background color");
       } else {
-        queue!(self.output, ResetColor).expect("should reset colors");
+        queue!(self.output, ResetColor)
+          .expect("should reset colors");
         if let Some(color) = self.current_fg {
-          queue!(self.output, SetForegroundColor(color.into())).expect("should reset other color");
+          queue!(self.output, SetForegroundColor(color.into()))
+            .expect("should reset other color");
         }
       }
       self.current_bg = color;
@@ -151,11 +177,14 @@ impl Terminal {
   fn set_fg(&mut self, color: Option<Color>) {
     if color != self.current_fg {
       if let Some(color) = color {
-        queue!(self.output, SetForegroundColor(color.into())).expect("should set foreground color");
+        queue!(self.output, SetForegroundColor(color.into()))
+          .expect("should set foreground color");
       } else {
-        queue!(self.output, ResetColor).expect("should reset colors");
+        queue!(self.output, ResetColor)
+          .expect("should reset colors");
         if let Some(color) = self.current_bg {
-          queue!(self.output, SetBackgroundColor(color.into())).expect("should reset other color");
+          queue!(self.output, SetBackgroundColor(color.into()))
+            .expect("should reset other color");
         }
       }
       self.current_fg = color;
@@ -170,14 +199,16 @@ impl Terminal {
             self.set_cursor(row, col);
             self.set_bg(None);
             self.set_fg(None);
-            queue!(self.output, Print(' ')).expect("should queue printing character");
+            queue!(self.output, Print(' '))
+              .expect("should queue printing character");
           }
           Cell::Unchanged => {}
           Cell::Changed(ch, bg, fg) => {
             self.set_cursor(row, col);
             self.set_bg(bg);
             self.set_fg(fg);
-            queue!(self.output, Print(ch)).expect("should queue printing character");
+            queue!(self.output, Print(ch))
+              .expect("should queue printing character");
           }
         }
       }
@@ -199,54 +230,78 @@ impl Drop for Terminal {
   }
 }
 
-pub fn enter_controlled_terminal(output: &mut impl std::io::Write) {
+pub fn enter_controlled_terminal(
+  output: &mut impl std::io::Write,
+) {
   terminal::enable_raw_mode().expect("should enable raw mode");
-  execute!(output, terminal::EnterAlternateScreen).expect("should enter alternate screen");
+  execute!(output, terminal::EnterAlternateScreen)
+    .expect("should enter alternate screen");
   execute!(output, cursor::Hide).expect("should hide cursor");
-  execute!(output, EnableMouseCapture).expect("should enable mouse");
+  execute!(output, EnableMouseCapture)
+    .expect("should enable mouse");
 }
 
-pub fn leave_controlled_terminal(output: &mut impl std::io::Write, stay_on_alt_screen: bool) {
-  execute!(output, DisableMouseCapture).expect("should disable mouse");
+pub fn leave_controlled_terminal(
+  output: &mut impl std::io::Write,
+  stay_on_alt_screen: bool,
+) {
+  execute!(output, DisableMouseCapture)
+    .expect("should disable mouse");
   execute!(output, cursor::Show).expect("should show cursor");
   if !stay_on_alt_screen {
-    execute!(output, terminal::LeaveAlternateScreen).expect("should leave alternate screen");
+    execute!(output, terminal::LeaveAlternateScreen)
+      .expect("should leave alternate screen");
   }
   terminal::disable_raw_mode().expect("should disable raw mode");
 }
 
 fn start_processor_thread(tx: BusSender) {
-  thread::spawn(move || {
-    loop {
-      let event = read().expect("should read input");
-      let event = match event {
-        CrosstermEvent::Mouse(event) => match event.kind {
-          MouseEventKind::ScrollUp => Some(BusEvent::Keys(vec![Key::Up])),
-          MouseEventKind::ScrollDown => Some(BusEvent::Keys(vec![Key::Down])),
-          MouseEventKind::ScrollLeft => Some(BusEvent::Keys(vec![Key::Left])),
-          MouseEventKind::ScrollRight => Some(BusEvent::Keys(vec![Key::Right])),
-          _ => None,
-        },
-        CrosstermEvent::Key(event) => match event.code {
-          KeyCode::Backspace => Some(BusEvent::Keys(vec![Key::Backspace])),
-          KeyCode::Enter => Some(BusEvent::Keys(vec![Key::Enter])),
-          KeyCode::Left => Some(BusEvent::Keys(vec![Key::Left])),
-          KeyCode::Right => Some(BusEvent::Keys(vec![Key::Right])),
-          KeyCode::Up => Some(BusEvent::Keys(vec![Key::Up])),
-          KeyCode::Down => Some(BusEvent::Keys(vec![Key::Down])),
-          KeyCode::Tab => Some(BusEvent::Keys(vec![Key::Tab])),
-          KeyCode::Esc => Some(BusEvent::Keys(vec![Key::Esc])),
-          KeyCode::Char('z') if event.modifiers & KeyModifiers::CONTROL == KeyModifiers::CONTROL => Some(BusEvent::Suspend),
-          KeyCode::Char(c) => Some(BusEvent::Keys(vec![Key::Char(c)])),
-          _ => None,
-        },
-        CrosstermEvent::Resize(_, _) => Some(BusEvent::Redraw),
+  thread::spawn(move || loop {
+    let event = read().expect("should read input");
+    let event = match event {
+      CrosstermEvent::Mouse(event) => match event.kind {
+        MouseEventKind::ScrollUp => {
+          Some(BusEvent::Keys(vec![Key::Up]))
+        }
+        MouseEventKind::ScrollDown => {
+          Some(BusEvent::Keys(vec![Key::Down]))
+        }
+        MouseEventKind::ScrollLeft => {
+          Some(BusEvent::Keys(vec![Key::Left]))
+        }
+        MouseEventKind::ScrollRight => {
+          Some(BusEvent::Keys(vec![Key::Right]))
+        }
         _ => None,
-      };
-      if  let Some(event) = event {
-        tx.send(event)
-          .expect("failed to send terminal input event");
-      }
+      },
+      CrosstermEvent::Key(event) => match event.code {
+        KeyCode::Backspace => {
+          Some(BusEvent::Keys(vec![Key::Backspace]))
+        }
+        KeyCode::Enter => Some(BusEvent::Keys(vec![Key::Enter])),
+        KeyCode::Left => Some(BusEvent::Keys(vec![Key::Left])),
+        KeyCode::Right => Some(BusEvent::Keys(vec![Key::Right])),
+        KeyCode::Up => Some(BusEvent::Keys(vec![Key::Up])),
+        KeyCode::Down => Some(BusEvent::Keys(vec![Key::Down])),
+        KeyCode::Tab => Some(BusEvent::Keys(vec![Key::Tab])),
+        KeyCode::Esc => Some(BusEvent::Keys(vec![Key::Esc])),
+        KeyCode::Char('z')
+          if event.modifiers & KeyModifiers::CONTROL
+            == KeyModifiers::CONTROL =>
+        {
+          Some(BusEvent::Suspend)
+        }
+        KeyCode::Char(c) => {
+          Some(BusEvent::Keys(vec![Key::Char(c)]))
+        }
+        _ => None,
+      },
+      CrosstermEvent::Resize(_, _) => Some(BusEvent::Redraw),
+      _ => None,
+    };
+    if let Some(event) = event {
+      tx.send(event)
+        .expect("failed to send terminal input event");
     }
   });
 }

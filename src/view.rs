@@ -24,7 +24,11 @@ impl Views {
     self.selected
   }
 
-  pub fn add(&mut self, buffer: Buffer, window: Window) -> usize {
+  pub fn add(
+    &mut self,
+    buffer: Buffer,
+    window: Window,
+  ) -> usize {
     let index = self.entries.len();
     let view = View {
       buffer,
@@ -49,7 +53,9 @@ impl Views {
       .entries
       .iter()
       .enumerate()
-      .find(|(_, e)| e.buffer.filename.as_deref() == Some(filename))
+      .find(|(_, e)| {
+        e.buffer.filename.as_deref() == Some(filename)
+      })
       .map(|(i, _)| i)
   }
 

@@ -95,18 +95,29 @@ impl Selection {
     if other.start < self.start {
       other.try_merge(self)
     } else if self.end >= other.start {
-      Some(Selection::new_at_end(self.start, self.end.max(other.end)))
+      Some(Selection::new_at_end(
+        self.start,
+        self.end.max(other.end),
+      ))
     } else {
       None
     }
   }
 
-  pub fn apply_operation(&mut self, contents: &mut Rope, op: Op) -> Option<Change> {
+  pub fn apply_operation(
+    &mut self,
+    contents: &mut Rope,
+    op: Op,
+  ) -> Option<Change> {
     let change = match op {
       Op::Swap => self.swap(),
       Op::Collapse => self.collapse(),
-      Op::MoveByChar(delta) => self.move_by_char(contents, delta),
-      Op::MoveByLine(delta) => self.move_by_line(contents, delta),
+      Op::MoveByChar(delta) => {
+        self.move_by_char(contents, delta)
+      }
+      Op::MoveByLine(delta) => {
+        self.move_by_line(contents, delta)
+      }
       Op::InsertChar(value) => self.insert_char(contents, value),
       Op::InsertStr(value) => self.insert_str(contents, value),
       Op::Remove => self.remove(contents),
@@ -116,7 +127,11 @@ impl Selection {
     change
   }
 
-  pub fn adjust(&mut self, contents: &Rope, change: Option<&Change>) {
+  pub fn adjust(
+    &mut self,
+    contents: &Rope,
+    change: Option<&Change>,
+  ) {
     let max = contents.len_chars();
     match change {
       None => {
@@ -186,7 +201,11 @@ impl Selection {
     None
   }
 
-  fn move_by_char(&mut self, contents: &Rope, delta: isize) -> Option<Change> {
+  fn move_by_char(
+    &mut self,
+    contents: &Rope,
+    delta: isize,
+  ) -> Option<Change> {
     let max = contents.len_chars();
     match self.side {
       Side::Start => self.start = step(max, self.start, delta),
@@ -196,7 +215,11 @@ impl Selection {
     None
   }
 
-  fn move_by_line(&mut self, contents: &Rope, delta: isize) -> Option<Change> {
+  fn move_by_line(
+    &mut self,
+    contents: &Rope,
+    delta: isize,
+  ) -> Option<Change> {
     let max = contents.len_lines();
     let cursor = self.cursor();
     let line = self.cursor_line(contents);
@@ -216,8 +239,10 @@ impl Selection {
     };
     let new_line_begin = contents.line_to_char(new_line);
     let new_line_len = contents.line(new_line).len_chars();
-    let new_line_offset = line_offset.min(new_line_len.saturating_sub(1));
-    let new_cursor = new_line_begin.saturating_add(new_line_offset);
+    let new_line_offset =
+      line_offset.min(new_line_len.saturating_sub(1));
+    let new_cursor =
+      new_line_begin.saturating_add(new_line_offset);
     match self.side {
       Side::Start => self.start = new_cursor,
       Side::End => self.end = new_cursor,
@@ -225,15 +250,24 @@ impl Selection {
     None
   }
 
-  fn insert_char(&mut self, contents: &mut Rope, value: char) -> Option<Change> {
+  fn insert_char(
+    &mut self,
+    contents: &mut Rope,
+    value: char,
+  ) -> Option<Change> {
     let cursor = self.cursor();
-    let change = Change::Addition(cursor, value.to_string().into());
+    let change =
+      Change::Addition(cursor, value.to_string().into());
     contents.insert_char(cursor, value);
     self.last_line_offset = None;
     Some(change)
   }
 
-  fn insert_str(&mut self, contents: &mut Rope, value: &str) -> Option<Change> {
+  fn insert_str(
+    &mut self,
+    contents: &mut Rope,
+    value: &str,
+  ) -> Option<Change> {
     let cursor = self.cursor();
     let change = Change::Addition(cursor, value.into());
     contents.insert(cursor, value);
@@ -255,7 +289,10 @@ impl Selection {
     Some(change)
   }
 
-  fn remove_all(&mut self, contents: &mut Rope) -> Option<Change> {
+  fn remove_all(
+    &mut self,
+    contents: &mut Rope,
+  ) -> Option<Change> {
     let max = contents.len_chars();
     if self.start >= max {
       return None;
@@ -284,7 +321,9 @@ fn step(max: usize, value: usize, delta: isize) -> usize {
   }
 }
 
-pub fn merge_overlapping_selections(selections: &mut Vec<Selection>) {
+pub fn merge_overlapping_selections(
+  selections: &mut Vec<Selection>,
+) {
   selections.sort_by(|a, b| {
     a.start()
       .partial_cmp(&b.start())
@@ -297,7 +336,9 @@ pub fn merge_overlapping_selections(selections: &mut Vec<Selection>) {
     while let Some(current_value) = current {
       let mut next = selections_iter.next();
       if let Some(next_value) = next {
-        if let Some(merged_value) = current_value.try_merge(&next_value) {
+        if let Some(merged_value) =
+          current_value.try_merge(&next_value)
+        {
           next = Some(merged_value);
         } else {
           selections.push(current_value);

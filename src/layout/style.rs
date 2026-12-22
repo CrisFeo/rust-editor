@@ -11,11 +11,7 @@ pub fn style<C>(
   fg: Option<Option<Color>>,
   child: C,
 ) -> Style<C> {
-  Style {
-  	bg,
-  	fg,
-  	child,
-  }
+  Style { bg, fg, child }
 }
 
 impl<C: Component> Component for Style<C> {

@@ -10,8 +10,12 @@ pub enum Change {
 impl Change {
   pub fn invert(self) -> Self {
     match self {
-      Change::Addition(index, content) => Change::Removal(index, content),
-      Change::Removal(index, content) => Change::Addition(index, content),
+      Change::Addition(index, content) => {
+        Change::Removal(index, content)
+      }
+      Change::Removal(index, content) => {
+        Change::Addition(index, content)
+      }
     }
   }
 
@@ -20,7 +24,10 @@ impl Change {
       Change::Addition(begin, content) => {
         // TODO there might be a better way to insert this change into the target rope
         contents.insert(*begin, &content.to_string());
-        Selection::new_at_end(*begin, begin + content.len_chars().saturating_sub(1))
+        Selection::new_at_end(
+          *begin,
+          begin + content.len_chars().saturating_sub(1),
+        )
       }
       Change::Removal(begin, content) => {
         contents.remove(*begin..begin + content.len_chars());
@@ -54,9 +61,8 @@ impl Changes {
 
   pub fn push(&mut self, change: Change) -> &Change {
     self.0.push(change);
-    self
-      .0
-      .last()
-      .expect("should be able to retrieve last change after push")
+    self.0.last().expect(
+      "should be able to retrieve last change after push",
+    )
   }
 }

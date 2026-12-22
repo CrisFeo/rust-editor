@@ -15,9 +15,15 @@ impl Target {
 }
 
 impl Mode for Target {
-  fn update(&mut self, ctx: ModeContext, key: Key) -> Vec<UpdateCommand> {
+  fn update(
+    &mut self,
+    ctx: ModeContext,
+    key: Key,
+  ) -> Vec<UpdateCommand> {
     match self.editor.update(key) {
-      MiniEditorCommand::Cancel => return vec![Normal::switch_to()],
+      MiniEditorCommand::Cancel => {
+        return vec![Normal::switch_to()]
+      }
       MiniEditorCommand::Submit => {
         let name = self.editor.value.to_string();
         let value = Register::Content(vec![name]);
