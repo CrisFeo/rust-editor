@@ -4,6 +4,11 @@ use std::io::{self, BufWriter, Stdout, Write};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+pub enum RawEvent {
+  Resize,
+  Stdin(String),
+}
+
 pub struct RawTerminal {
   stdin_reader_thread: StdinReader,
   old_termios: libc::termios,
@@ -47,12 +52,29 @@ impl RawTerminal {
     Ok(())
   }
 
-  pub fn poll(&mut self) -> Option<String> {
+  pub fn poll(&mut self) -> Option<RawEvent> {
     self.stdin_reader_thread.poll()
   }
 
   pub fn output(&mut self) -> &mut BufWriter<Stdout> {
     &mut self.output
+  }
+
+  pub fn size(&self) -> Result<(usize, usize)> {
+    let mut output =
+      std::mem::MaybeUninit::<libc::winsize>::uninit();
+    let result = unsafe {
+      libc::ioctl(
+        libc::STDOUT_FILENO,
+        libc::TIOCGWINSZ,
+        output.as_mut_ptr(),
+      )
+    };
+    if result == -1 {
+      return Err(io::Error::last_os_error().into());
+    }
+    let output = unsafe { output.assume_init() };
+    Ok((output.ws_col.into(), output.ws_row.into()))
   }
 }
 
@@ -104,6 +126,7 @@ fn enter_alt_screen(
   write!(output, "\x1b[?1049h")?; // enter alt screen
   write!(output, "\x1b[?25l")?; // hide cursor
   write!(output, "\x1b[2J")?; // clear screen
+  write!(output, "\x1b[1;1H")?; // move to top left
   output.flush()?;
   Ok(())
 }
