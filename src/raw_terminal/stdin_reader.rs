@@ -1,10 +1,9 @@
 use super::libc_utils::{create_pipe, ping_fd, read_fd};
 use super::resize_handler::ResizeHandler;
-use super::terminal::RawEvent;
+use super::{RawEvent, RawEventSender};
 use std::error::Error;
 use std::mem::ManuallyDrop;
 use std::os::fd::{AsRawFd, OwnedFd};
-use std::sync::mpsc;
 use std::thread::{self, JoinHandle};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -17,17 +16,15 @@ pub struct StdinReader {
   suspend_write_fd: OwnedFd,
   resume_write_fd: OwnedFd,
   _handle: JoinOnDrop<()>,
-  rx: mpsc::Receiver<RawEvent>,
 }
 
 impl StdinReader {
-  pub fn create() -> Result<Self> {
+  pub fn create(tx: impl RawEventSender) -> Result<Self> {
     let (resize_read_fd, resize_write_fd) = create_pipe(false)?;
     let resize_handler = ResizeHandler::create(resize_write_fd)?;
     let (suspend_read_fd, suspend_write_fd) =
       create_pipe(false)?;
     let (resume_read_fd, resume_write_fd) = create_pipe(true)?;
-    let (tx, rx) = mpsc::channel();
     let handle = thread::spawn(move || {
       poll_stdin_with_suspension(
         suspend_read_fd,
@@ -43,7 +40,6 @@ impl StdinReader {
       suspend_write_fd,
       resume_write_fd,
       _handle: handle,
-      rx,
     })
   }
 
@@ -64,17 +60,13 @@ impl StdinReader {
     self.is_suspended = false;
     Ok(())
   }
-
-  pub fn poll(&mut self) -> Option<RawEvent> {
-    self.rx.recv().ok()
-  }
 }
 
 fn poll_stdin_with_suspension(
   suspend_fd: OwnedFd,
   resume_fd: OwnedFd,
   resize_fd: OwnedFd,
-  tx: mpsc::Sender<RawEvent>,
+  tx: impl RawEventSender,
 ) {
   let mut descriptors = [
     libc::pollfd {

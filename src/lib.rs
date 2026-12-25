@@ -13,6 +13,7 @@ pub mod raw_terminal;
 mod regex;
 mod registry;
 mod selection;
+mod terminal;
 mod toast;
 mod ui;
 mod view;

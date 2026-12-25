@@ -2,16 +2,18 @@ use rust_editor::raw_terminal::*;
 use std::io::Write;
 use std::panic::{catch_unwind, resume_unwind};
 use std::process::Command;
+use std::sync::mpsc;
 use std::thread::sleep;
 use std::time::Duration;
 
 fn main() {
   let result = catch_unwind(|| {
-    let mut terminal = RawTerminal::create()
+    let (tx, rx) = mpsc::channel();
+    let mut terminal = RawTerminal::create(tx)
       .expect("should be able to create terminal");
     let mut buffer = String::new();
-    while let Some(input) = terminal.poll() {
-      match input {
+    while let Ok(event) = rx.recv() {
+      match event {
         RawEvent::Resize => {
           let (w, h) = terminal.size().unwrap();
           let output = terminal.output();

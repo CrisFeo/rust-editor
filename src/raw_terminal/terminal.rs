@@ -1,13 +1,9 @@
 use super::stdin_reader::*;
+use super::RawEventSender;
 use std::error::Error;
 use std::io::{self, BufWriter, Stdout, Write};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
-
-pub enum RawEvent {
-  Resize,
-  Stdin(String),
-}
 
 pub struct RawTerminal {
   stdin_reader_thread: StdinReader,
@@ -25,10 +21,10 @@ impl Drop for RawTerminal {
 }
 
 impl RawTerminal {
-  pub fn create() -> Result<Self> {
+  pub fn create(tx: impl RawEventSender) -> Result<Self> {
     let mut output =
       BufWriter::with_capacity(1 << 14, io::stdout());
-    let stdin_reader_thread = StdinReader::create()?;
+    let stdin_reader_thread = StdinReader::create(tx)?;
     let old_termios = enter_raw_mode()?;
     enter_alt_screen(&mut output)?;
     Ok(Self {
@@ -50,10 +46,6 @@ impl RawTerminal {
     self.old_termios = enter_raw_mode()?;
     enter_alt_screen(&mut self.output)?;
     Ok(())
-  }
-
-  pub fn poll(&mut self) -> Option<RawEvent> {
-    self.stdin_reader_thread.poll()
   }
 
   pub fn output(&mut self) -> &mut BufWriter<Stdout> {
